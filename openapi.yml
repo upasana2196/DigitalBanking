@@ -1,0 +1,286 @@
+openapi: 3.0.3
+info:
+  title: Digital Banking – Receiver Management Service
+  description: APIs for managing bank receivers (beneficiaries)
+  version: 1.0.0
+
+servers:
+  - url: http://localhost:8080
+    description: Local environment
+
+tags:
+  - name: Receiver Management
+    description: APIs for managing bank receivers
+
+security:
+  - BearerAuth: []
+
+paths:
+
+  /api/v1/receivers:
+    post:
+      tags: [Receiver Management]
+      summary: Add a new receiver
+      description: Creates a new receiver and initiates OTP verification
+      operationId: addReceiver
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AddReceiverRequest'
+      responses:
+        '201':
+          description: Receiver created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReceiverResponse'
+        '400':
+          description: Invalid request parameters
+        '500':
+          description: Internal server error
+
+    get:
+      tags: [Receiver Management]
+      summary: Get all receivers
+      description: Retrieves all receivers in the system
+      operationId: getAllReceivers
+      responses:
+        '200':
+          description: List of receivers
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReceiverDetailsDto'
+        '500':
+          description: Internal server error
+
+  /api/v1/receivers/{receiverId}:
+    get:
+      tags: [Receiver Management]
+      summary: Get receiver details
+      description: Retrieves details of a specific receiver
+      operationId: getReceiverById
+      parameters:
+        - name: receiverId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Receiver details retrieved successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReceiverDetailsDto'
+        '404':
+          description: Receiver not found
+        '500':
+          description: Internal server error
+
+    delete:
+      tags: [Receiver Management]
+      summary: Delete a receiver
+      description: Permanently deletes a receiver
+      operationId: deleteReceiver
+      parameters:
+        - name: receiverId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Receiver deleted successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeleteReceiverResponse'
+        '404':
+          description: Receiver not found
+        '500':
+          description: Internal server error
+
+  /api/v1/receivers/{receiverId}/deactivate:
+    patch:
+      tags: [Receiver Management]
+      summary: Deactivate a receiver
+      description: Sets the receiver status to INACTIVE
+      operationId: deactivateReceiver
+      parameters:
+        - name: receiverId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Receiver deactivated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ReceiverResponse'
+        '404':
+          description: Receiver not found
+        '500':
+          description: Internal server error
+
+  /api/v1/receivers/{receiverId}/verify-otp:
+    post:
+      tags: [Receiver Management]
+      summary: Verify OTP for receiver
+      description: Verifies OTP and activates the receiver
+      operationId: verifyOtp
+      parameters:
+        - name: receiverId
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: Customer-Id
+          in: query
+          required: true
+          schema:
+            type: string
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/VerifyOtpRequest'
+      responses:
+        '200':
+          description: OTP verified successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/VerifyOtpResponse'
+        '400':
+          description: Invalid OTP or receiver state
+        '404':
+          description: Receiver not found
+        '500':
+          description: Internal server error
+
+  /api/v1/receivers/account/{customerId}:
+    get:
+      tags: [Receiver Management]
+      summary: Fetch all receivers for an account
+      description: Retrieves active and inactive receivers for a customer
+      operationId: fetchReceiverList
+      parameters:
+        - name: customerId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Receiver list retrieved
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReceiverDetailsDto'
+        '500':
+          description: Internal server error
+
+  /api/v1/receivers/account/{customerId}/active:
+    get:
+      tags: [Receiver Management]
+      summary: Fetch active receivers for an account
+      description: Retrieves only active receivers
+      operationId: fetchActiveReceivers
+      parameters:
+        - name: customerId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Active receivers retrieved
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ReceiverDetailsDto'
+        '500':
+          description: Internal server error
+
+components:
+  schemas:
+
+    AddReceiverRequest:
+      type: object
+      required: [receiverName, bankCode, accountNumber, ifsc]
+      properties:
+        receiverName:
+          type: string
+        bankCode:
+          type: string
+        accountNumber:
+          type: string
+        ifsc:
+          type: string
+
+    VerifyOtpRequest:
+      type: object
+      required: [otp]
+      properties:
+        otp:
+          type: string
+          example: "123456"
+
+    ReceiverResponse:
+      type: object
+      properties:
+        receiverId:
+          type: integer
+        status:
+          type: string
+        message:
+          type: string
+        nextAction:
+          type: string
+
+    VerifyOtpResponse:
+      type: object
+      properties:
+        receiverId:
+          type: integer
+        verificationStatus:
+          type: string
+        message:
+          type: string
+
+    DeleteReceiverResponse:
+      type: object
+      properties:
+        message:
+          type: string
+          example: Receiver deleted successfully
+
+    ReceiverDetailsDto:
+      type: object
+      properties:
+        receiverId:
+          type: integer
+        receiverName:
+          type: string
+        bankCode:
+          type: string
+        accountNumber:
+          type: string
+        ifsc:
+          type: string
+        status:
+          type: string
+        verificationStatus:
+          type: string
