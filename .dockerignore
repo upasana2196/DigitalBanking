@@ -1,0 +1,44 @@
+# Git files
+.git
+.gitignore
+.github
+
+# IDE files
+.idea
+.vscode
+*.iml
+*.swp
+*.swo
+*~
+
+# Build and target
+target/
+build/
+dist/
+*.jar
+*.war
+*.zip
+
+# System files
+.DS_Store
+Thumbs.db
+*.log
+
+# Node modules (if any frontend)
+node_modules/
+npm-debug.log
+
+# Docker files
+Dockerfile
+.dockerignore
+docker-compose.yml
+
+# Documentation
+*.md
+docs/
+
+# Other
+.env
+.env.local
+*.env
+

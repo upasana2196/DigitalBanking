@@ -1,0 +1,152 @@
+spring:
+  application:
+    name: digital-banking
+    version: 1.0.0
+
+  # PostgreSQL Database Configuration for Azure
+  datasource:
+    url: jdbc:postgresql://${DB_SERVER:digital-banking-db-server}.postgres.database.azure.com:5432/${DB_NAME:digital_banking}?sslmode=require&serverTimezone=UTC
+    driver-class-name: org.postgresql.Driver
+    username: ${DB_USER:dbadmin}@${DB_SERVER:digital-banking-db-server}
+    password: ${DB_PASSWORD:SecurePassword@2026}
+    hikari:
+      maximum-pool-size: 10
+      minimum-idle: 5
+      connection-init-sql: SET timezone = 'UTC'
+      connection-timeout: 30000
+      idle-timeout: 600000
+      max-lifetime: 1800000
+
+  # JPA/Hibernate Configuration
+  jpa:
+    database-platform: org.hibernate.dialect.PostgreSQLDialect
+    hibernate:
+      ddl-auto: validate
+    show-sql: false
+    properties:
+      hibernate:
+        format_sql: false
+        dialect: org.hibernate.dialect.PostgreSQLDialect
+        jdbc:
+          time_zone: UTC
+        enable_lazy_load_no_trans: true
+
+  # Flyway Configuration
+  flyway:
+    enabled: true
+    locations: classpath:db/migration
+    baselineOnMigrate: true
+    outOfOrder: false
+    validateOnMigrate: true
+
+  # Kafka Configuration (Disabled for Azure deployment)
+  kafka:
+    enabled: false
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+      acks: all
+      retries: 3
+    consumer:
+      bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:localhost:9092}
+      group-id: receiver-group
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.type.mapping: "receiverAddedEvent:com.digitalbanking.event.ReceiverAddedEvent"
+    listener:
+      ack-mode: batch
+
+  # OpenAPI/Swagger Documentation
+  docapi:
+    api-docs:
+      path: /api-docs
+    swagger-ui:
+      path: /swagger-ui.html
+      enabled: true
+      tags-sorter: alpha
+      operations-sorter: alpha
+
+server:
+  port: ${PORT:8080}
+  servlet:
+    context-path: /
+  compression:
+    enabled: true
+    min-response-size: 1024
+
+# Logging Configuration for Azure
+logging:
+  level:
+    root: INFO
+    com.digitalbanking: INFO
+    org.springframework: WARN
+    org.hibernate: WARN
+  pattern:
+    console: "%d{yyyy-MM-dd HH:mm:ss} - %msg%n"
+    file: "%d{yyyy-MM-dd HH:mm:ss} [%thread] %-5level %logger{36} - %msg%n"
+  file:
+    name: /var/log/digital-banking/app.log
+    max-size: 10MB
+    max-history: 10
+
+# JWT Configuration
+jwt:
+  secret: ${JWT_SECRET:MySecretKeyForDigitalBankingApplicationWhichIsAtLeast256BitsLong!}
+  expiration: ${JWT_EXPIRATION:3600000}
+
+# OTP Service Configuration
+otp:
+  service:
+    url: ${OTP_SERVICE_URL:http://localhost:9090}
+    timeout: 5000
+    retry-attempts: 3
+
+# Feign Configuration for HTTP Clients
+feign:
+  client:
+    config:
+      default:
+        connectTimeout: 10000
+        readTimeout: 10000
+        loggerLevel: basic
+        retryer:
+          period: 100
+          maxPeriod: 1000
+          maxAttempts: 3
+
+# Management Endpoints for Azure App Insights
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics,prometheus
+  endpoint:
+    health:
+      show-details: always
+      show-components: always
+  health:
+    livenessState:
+      enabled: true
+    readinessState:
+      enabled: true
+
+# OpenAPI Configuration
+springdoc:
+  api-docs:
+    path: /api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+    enabled: true
+    tags-sorter: alpha
+    operations-sorter: alpha
+    display-operation-id: true
+
+# Application Settings for Azure
+app:
+  name: Digital Banking
+  version: 1.0.0
+  environment: ${ENVIRONMENT:azure}
+  timezone: UTC
+

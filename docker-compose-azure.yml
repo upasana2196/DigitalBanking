@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database Service for Azure Testing
+  postgres-azure:
+    image: postgres:16-alpine
+    container_name: digital-banking-postgres-azure-test
+    environment:
+      POSTGRES_DB: digital_banking
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_INITDB_ARGS: "-c timezone=UTC"
+    volumes:
+      - pgdata-azure:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - digital-banking-network
+
+  # Spring Boot Application Service with Azure Profile
+  digital-banking-azure:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: digital-banking-app-azure-test
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: azure
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-azure:5432/digital_banking?serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+      SPRING_FLYWAY_ENABLED: 'true'
+      JWT_SECRET: "MySecretKeyForDigitalBankingApplicationWhichIsAtLeast256BitsLong!"
+      OTP_SERVICE_URL: "http://localhost:9090"
+      JAVA_OPTS: "-Xmx512m -Xms256m"
+      ENVIRONMENT: "azure"
+    depends_on:
+      postgres-azure:
+        condition: service_healthy
+    networks:
+      - digital-banking-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  pgdata-azure:
+    driver: local
+
+networks:
+  digital-banking-network:
+    driver: bridge
+

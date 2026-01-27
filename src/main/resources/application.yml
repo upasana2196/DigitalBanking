@@ -1,8 +1,6 @@
 spring:
   application:
     name: digital-banking
-  profiles:
-    active: local
 
   # PostgreSQL Database Configuration
   datasource:

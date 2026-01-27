@@ -1,15 +1,58 @@
 services:
+  # PostgreSQL Database Service
   postgres:
-    image: postgres:16
-    container_name: local-postgres
+    image: postgres:16-alpine
+    container_name: digital-banking-postgres
     ports:
       - "5432:5432"
     environment:
       POSTGRES_DB: digital_banking
       POSTGRES_USER: postgres
       POSTGRES_PASSWORD: postgres
+      POSTGRES_INITDB_ARGS: "-c timezone=UTC"
     volumes:
       - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - digital-banking-network
+
+
+  # Spring Boot Application Service
+  digital-banking-app:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: digital-banking-app
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_PROFILES_ACTIVE: docker
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/digital_banking
+      SPRING_DATASOURCE_USERNAME: postgres
+      SPRING_DATASOURCE_PASSWORD: postgres
+      SPRING_JPA_HIBERNATE_DDL_AUTO: validate
+      SPRING_FLYWAY_ENABLED: 'true'
+      JAVA_OPTS: "-Xmx512m -Xms256m"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    networks:
+      - digital-banking-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/actuator/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
 
 volumes:
   pgdata:
+    driver: local
+
+networks:
+  digital-banking-network:
+    driver: bridge
